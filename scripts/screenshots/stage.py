@@ -13,7 +13,9 @@ It talks only to the demo server on localhost:8766, never to a real archive.
 
 The screenshots are taken in light mode.
 
-``shoot.py`` uses the installed Google Chrome (``channel="chrome"``).
+``shoot.py`` and ``social.py`` use the installed Google Chrome (``channel="chrome"``). Set
+``DAM_SHOTS_CHANNEL=`` (empty) to use Playwright's own Chromium instead, as on a Linux machine
+without Chrome; fonts then differ from the Mac shots.
 """
 
 import json

@@ -1,0 +1,10 @@
+# The sandbox for the docs-sync agent: Anthropic's cloud container (Ubuntu, with Python,
+# Node 22, uv, git and Playwright's Chromium already installed). Networking is limited to
+# the package registries and GitHub, which uv and npm need to install dam's dependencies
+# and Python 3.14. No other host is reachable from the sandbox.
+name: dam-docs-sync
+config:
+  type: cloud
+  networking:
+    type: limited
+    allow_package_managers: true

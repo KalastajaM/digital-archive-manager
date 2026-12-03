@@ -1,0 +1,94 @@
+name: Docs sync
+
+# After a merge to main that touches the app's screens or API, a Claude Managed Agent
+# checks the user guide, reference and README screenshots against the change and pushes
+# a fix to a docs-agent/<sha> branch; this workflow then opens a draft pull request for it.
+# Setup and costs: agents/docs-sync/README.md. Nothing runs until both secrets exist.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/src/**'
+      - 'backend/src/dam/api/**'
+  workflow_dispatch:
+    inputs:
+      before:
+        description: 'Compare from this commit (default: the one before main)'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'KalastajaM/digital-archive-manager'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HAS_SECRETS: ${{ secrets.ANTHROPIC_API_KEY != '' && secrets.DOCS_AGENT_GITHUB_TOKEN != '' }}
+    steps:
+      - name: Skip when not set up
+        if: env.HAS_SECRETS != 'true'
+        run: echo "ANTHROPIC_API_KEY or DOCS_AGENT_GITHUB_TOKEN is not set; see agents/docs-sync/README.md"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.HAS_SECRETS == 'true'
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: env.HAS_SECRETS == 'true'
+
+      - name: Refuse to run while main accepts direct pushes
+        if: env.HAS_SECRETS == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" --jq '.[].type' | grep -qx pull_request; then
+            echo "::error::main has no 'Require a pull request' rule; the agent's token could push to it. See agents/docs-sync/README.md, setup step 7."
+            exit 1
+          fi
+
+      - name: Run the agent
+        id: agent
+        if: env.HAS_SECRETS == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DOCS_AGENT_GITHUB_TOKEN: ${{ secrets.DOCS_AGENT_GITHUB_TOKEN }}
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || inputs.before }}
+          AFTER: ${{ github.sha }}
+          BUDGET_CENTS: ${{ vars.DOCS_AGENT_BUDGET_CENTS || '500' }}
+          RESULT_BODY: ${{ runner.temp }}/pr-body.md
+        run: uv run --no-project --with "anthropic>=2.12" python agents/docs-sync/run.py
+
+      - name: Check the branch touches only the docs
+        if: steps.agent.outputs.branch != ''
+        env:
+          GH_TOKEN: ${{ secrets.DOCS_AGENT_GITHUB_TOKEN }}
+          BRANCH: ${{ steps.agent.outputs.branch }}
+        run: |
+          files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$BRANCH" --jq '.files[].filename')
+          echo "$files"
+          bad=$(echo "$files" | grep -Ev '^(docs/guide\.md|docs/reference\.md|README\.md|docs/images/[^/]+\.png)$' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::The agent changed files outside the docs: $bad"
+            exit 1
+          fi
+
+      - name: Open a draft pull request
+        if: steps.agent.outputs.branch != ''
+        env:
+          GH_TOKEN: ${{ secrets.DOCS_AGENT_GITHUB_TOKEN }}
+          BRANCH: ${{ steps.agent.outputs.branch }}
+          TITLE: ${{ steps.agent.outputs.title }}
+          BODY_FILE: ${{ runner.temp }}/pr-body.md
+        run: |
+          printf '\n\n---\nOpened by the docs-sync agent after %s (run %s).\n' \
+            "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> "$BODY_FILE"
+          number=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f head="$BRANCH" -f base=main \
+            -f title="$TITLE" -F body=@"$BODY_FILE" -F draft=true --jq .number)
+          gh api "repos/$GITHUB_REPOSITORY/issues/$number/assignees" -f 'assignees[]=KalastajaM' > /dev/null || true
+          echo "Opened #$number"

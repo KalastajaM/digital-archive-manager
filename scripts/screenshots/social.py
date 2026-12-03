@@ -6,6 +6,7 @@ has written ``inbox.png`` to the folder given:
 """
 
 import base64
+import os
 import sys
 from pathlib import Path
 
@@ -49,7 +50,7 @@ def data_uri(path: Path, mime: str) -> str:
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome")
+    browser = p.chromium.launch(channel=os.environ.get("DAM_SHOTS_CHANNEL", "chrome") or None)
     page = browser.new_page(viewport={"width": 1280, "height": 640})
     html = PAGE % {
         **COLORS,

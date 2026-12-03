@@ -140,7 +140,7 @@ SHOTS = {
 }
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome")
+    browser = p.chromium.launch(channel=os.environ.get("DAM_SHOTS_CHANNEL", "chrome") or None)
     for name, (url, then) in SHOTS.items():
         if ONLY and name not in ONLY:
             continue
