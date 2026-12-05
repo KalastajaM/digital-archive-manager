@@ -22,10 +22,10 @@ dependencies = [
     "tzdata; sys_platform == 'win32'",  # zoneinfo has no system database on Windows
     "pillow",
     "numpy",  # picture areas: normalised cross-correlation (BSD)
-    "regex>=2026.11.19",
+    "regex>=2026.11.25",
     "keyring",
-    "zxing-cpp==3.1.1",
-    "anthropic==2.12.0",
+    "zxing-cpp==3.2.0.post1",
+    "anthropic==2.14.0",
     "openpyxl>=3.1.5",
     "xlrd>=2.0.2",
     "python-pptx>=1.0.2",
