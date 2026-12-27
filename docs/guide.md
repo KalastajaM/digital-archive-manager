@@ -717,8 +717,9 @@ not addressed to anyone); **Let dam find the address** gives it back. Moving or 
 the address area on a document changes that document only: it gets an area of its own,
 saved at once, and **Undo** in the message gives back what it had. When a rule made the
 document's suggestion, **Use it for all letters of rule …** then gives that place to every
-letter the rule matches. The usual area for all letters is set in Settings, Reading
-documents.
+letter the rule matches, and **Undo** in its message takes it back. Without such a rule,
+the line says to make a rule for similar documents first. The usual area for all letters
+is set in Settings, Reading documents.
 
 **How the words of an area match.** Each area with words has a choice, **Words match**:
 
