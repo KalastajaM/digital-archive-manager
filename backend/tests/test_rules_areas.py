@@ -1,6 +1,8 @@
 """Showing areas: the areas behind a suggestion (every matching rule's, the address area, the
 person's line) and in a rule's explanation (also for rules that did not match)."""
 
+import pytest
+
 from dam.extract.layout import Page1Layout
 from dam.rules.engine import suggest
 from dam.rules.model import Rule
@@ -64,13 +66,15 @@ def test_the_address_area_and_the_persons_line():
     page = addressed("Tiina Visser", "Kotikatu 1")
     found = suggest(rec(), "kela", [rule], layout=page, people=people())
     [address] = [a for a in found.areas if a.kind == "address"]
-    assert address.rule_id == "" and address.box == ZONE
+    assert address.rule_id == ""
+    # the box is drawn around the text of the address, not the whole usual area
+    assert address.box == pytest.approx((0.07, 0.144, 0.34, 0.206))
     assert address.lines == [page.lines[0].box]
     assert found.person_line is not None and found.person_line.box == page.lines[0].box
-    # no person found: the area is still there, without a line
+    # nobody found: no address, so no area is drawn
     none = suggest(rec(), "kela", [rule], layout=addressed("Someone"), people=people())
-    [area] = [a for a in none.areas if a.kind == "address"]
-    assert area.lines == [] and none.person_line is None
+    assert not [a for a in none.areas if a.kind == "address"]
+    assert none.person is None and none.person_line is None
 
 
 def test_a_rules_own_address_area_is_the_one_drawn():
@@ -89,6 +93,22 @@ def test_a_rules_own_address_area_is_the_one_drawn():
     [address] = [a for a in found.areas if a.kind == "address"]
     assert address.rule_id == "mail" and address.box == (0.05, 0.75, 0.5, 0.9)
     assert found.person == "Tiina" and found.person_line is not None
+
+
+def test_a_rules_own_address_area_counts_without_person_in_its_folder():
+    letter = Page1Layout([addressed("Tiina Visser", y0=0.80).lines[0]], "text-layer")
+    rule = Rule.model_validate(
+        {
+            "id": "card",
+            "when": {"text_contains": ["kela"]},
+            "then": {"folder": "Cards"},
+            "person_zone": [0.05, 0.75, 0.5, 0.9],
+        }
+    )
+    found = suggest(rec(), "kela", [rule], layout=letter, people=people())
+    assert (found.person, found.person_source, found.folder) == ("Tiina", "rule:card", "Cards")
+    [address] = [a for a in found.areas if a.kind == "address"]
+    assert address.rule_id == "card" and address.box == (0.05, 0.75, 0.5, 0.9)
 
 
 def test_the_person_line_of_two_lines_is_their_union():

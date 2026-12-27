@@ -19,7 +19,14 @@ from dam.extract.layout import ZONE_MARGIN, Box, Line, Page1Layout, lines_in_zon
 from dam.index.repo import BARCODE_EXTS, FileRecord
 from dam.rules.fields import DetectedFields, detect_fields
 from dam.rules.model import Rule
-from dam.rules.people import PeopleContext, detect_people, person_line, pick_person
+from dam.rules.people import (
+    PeopleContext,
+    detect_people,
+    find_address,
+    person_line,
+    pick_person,
+    shortened_people,
+)
 from dam.rules.picture import Match, Pictures
 from dam.rules.timings import Timings
 
@@ -146,7 +153,8 @@ class PersonResult:
     name: str | None = None
     source: str | None = None
     found: list[str] = field(default_factory=list)
-    zone: Box | None = None  # where people were looked for
+    # the box the owner drew (looked in as drawn), else the address found; None: no address
+    zone: Box | None = None
     line: Box | None = None  # where the person was found in it
 
 
@@ -155,38 +163,53 @@ def person_for(
 ) -> PersonResult:
     """The document's person: the owner's assignment beats what page 1 says. Found in the
     document's own address area when the owner drew one (none: nobody is looked for), else
-    in the ``person_zone`` of ``rule`` when it has one, else in the archive's address zone."""
+    in the ``person_zone`` of ``rule`` when it has one, else in the address that
+    ``find_address`` finds, with the archive's address zone as the usual place."""
     if ctx is None:
         return PersonResult()
     if ctx.document_zone == NONE:
         return PersonResult(ctx.assigned, "assigned" if ctx.assigned else None)
     document = ctx.document_zone is not None
     own_zone = not document and rule is not None and rule.person_zone is not None
-    if document:
-        zone = ctx.document_zone
-    elif own_zone:
-        zone = rule.person_zone
-    else:
-        zone = ctx.address_zone
+    if not document and not own_zone:
+        return _in_found_address(ctx, layout)
+    zone = ctx.document_zone if document else rule.person_zone
     found = detect_people(layout, zone, ctx.people)
+    lines: dict[str, Box | None] = {}
+    if found:
+        lines = {name: person_line(layout, zone, ctx.people, name) for name in found}
+    else:
+        lines = dict(shortened_people(layout, zone, ctx.people))
+        found = list(lines)
     if ctx.assigned:
         return PersonResult(
             ctx.assigned,
             "assigned",
             found,
             tuple(zone),
-            person_line(layout, zone, ctx.people, ctx.assigned) if ctx.assigned in found else None,
+            lines.get(ctx.assigned),
         )
     one = pick_person(found)
     if one is None:
         return PersonResult(None, None, found, tuple(zone))
     return PersonResult(
         one,
-        DOCUMENT_AREA if document else f"rule:{rule.id}" if own_zone else "address area",
+        DOCUMENT_AREA if document else f"rule:{rule.id}",
         found,
         tuple(zone),
-        person_line(layout, zone, ctx.people, one),
+        lines[one],
     )
+
+
+def _in_found_address(ctx: PeopleContext, layout: Page1Layout | None) -> PersonResult:
+    address = find_address(layout, ctx.address_zone, ctx.people)
+    if address is None:
+        return PersonResult(ctx.assigned, "assigned" if ctx.assigned else None)
+    name = ctx.assigned or pick_person(address.people)
+    source = "assigned" if ctx.assigned else "address area" if name else None
+    # the line is the first person's: another one (assigned by the owner) has none
+    line = address.line if name == address.people[0] else None
+    return PersonResult(name, source, address.people, address.box, line)
 
 
 def template_uses_person(template: str | None) -> bool:
@@ -659,6 +682,10 @@ def suggest(
                 collection_sources[coll] = f"rule:{rule.id}"
         sources.append(f"rule:{rule.id}" + (" (template error)" if errored else ""))
 
+    if person_rule is None:
+        # no {person} in what the rules gave: the rule's own address area still says where
+        # its letters have the address
+        person_rule = next((r for r in (folder_rule, name_rule) if r and r.person_zone), None)
     who = person_for(people, layout, person_rule)
 
     winners = {r.id for r in (folder_rule, name_rule) if r is not None}

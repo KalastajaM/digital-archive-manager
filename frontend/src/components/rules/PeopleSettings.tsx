@@ -49,14 +49,15 @@ function People() {
     <section className="people-settings" aria-label="People">
       <h4>People</h4>
       <p className="hint">
-        A letter is for the person whose name is found in the address area of page 1. Use {"{person}"} in a rule’s folder or
-        name to file by it.
+        A letter is for the person whose name is in the address on page 1. Use {"{person}"} in a rule’s folder or name to
+        file by it.
       </p>
       <p className="hint">
-        Each line is looked for anywhere in the address area, ignoring case and accents, so a short line finds more than
+        Each line is looked for anywhere in the address, ignoring case and accents, so a short line finds more than
         you may want: “Anna” is also found in “Hanna” and “Johanna Laine”. Write names the way senders write them, for
-        example “Anna Virtanen”, “Anna Maria Virtanen” and “Virtanen Anna” (some put the surname first). A letter where
-        two people are found is for nobody.
+        example “Anna Virtanen”, “Anna Maria Virtanen” and “Virtanen Anna” (some put the surname first). Above a
+        street and postcode, “A. Virtanen” and “Virtanen Anna” are found from “Anna Virtanen” too. A letter where two
+        people are found is for nobody.
       </p>
       <ul className="people-list">
         {rows.map((r, i) => (

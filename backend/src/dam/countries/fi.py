@@ -162,11 +162,15 @@ def ytunnus_name(text: str, value: str) -> str | None:
 # are matched with a 3 % margin around the field, which absorbs most of the difference.
 ADDRESS_ZONE = (0.095, 0.135, 0.524, 0.27)  # 20-110 mm across, 40-80 mm down
 
+# "00100 HELSINKI", "FI-00100 Helsinki", "Kotikatu 1, 00100 Helsinki"
+POSTAL_LINE = re.compile(r"(?:^|,)\s*(?:FI[- ]?)?\d{5}\s+[^\W\d_]{2,}", re.IGNORECASE)
+
 FINLAND = CountryPack(
     code="fi",
     name="Finland",
     references=(ReferenceSpec("fi.reference", find_reference),),
     address_zone=ADDRESS_ZONE,
+    postal_line=POSTAL_LINE,
     languages=("fi", "sv"),
     # only what turning Finland off changes: its address zone is also the default for now
     adds=("Payment reference (viitenumero)", "Finland example rules"),

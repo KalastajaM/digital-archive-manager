@@ -68,8 +68,8 @@ export function AddressAreaSettings() {
     <section className="address-area-settings" aria-label="Address area">
       <h4>Address area</h4>
       <p className="hint">
-        Where the address sits on page 1 of a letter. dam looks for the person a letter is for there (Filing rules,
-        People).
+        Where the address usually sits on page 1 of a letter. dam finds the address by its text (a name from Filing rules,
+        People above a postcode and town), looking here first; a name without a postcode counts only here.
       </p>
       <div className="field address-zone" role="group" aria-label="Address area">
         <span className="field-label">Percent of page 1</span>

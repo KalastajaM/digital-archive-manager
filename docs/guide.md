@@ -709,14 +709,16 @@ all. The panel offers:
   address area, used for it instead of the one for all letters and a rule's. Shown when
   one box is drawn.
 
-When you have people listed, a line under the preview says which address
-area this document uses: the usual one, its own, or none. It shows while the areas are
+When you have people listed, a line under the preview says whether dam found the address,
+or the document has an address area of its own, or none. It shows while the areas are
 shown or Draw a box is on, and always on a document that has none. **No address area on
 this document** stops dam looking for a person on it (useful for a letter whose page 1 is
-not addressed to anyone); **Use the usual address area** gives it back. Moving or resizing
+not addressed to anyone); **Let dam find the address** gives it back. Moving or resizing
 the address area on a document changes that document only: it gets an area of its own,
-saved at once, and **Undo** in the message gives back what it had. The area for all
-letters is set in Settings, Reading documents.
+saved at once, and **Undo** in the message gives back what it had. When a rule made the
+document's suggestion, **Use it for all letters of rule …** then gives that place to every
+letter the rule matches. The usual area for all letters is set in Settings, Reading
+documents.
 
 **How the words of an area match.** Each area with words has a choice, **Words match**:
 
@@ -837,8 +839,9 @@ On page 1 of a preview, **Show areas** (on by default when there are areas) draw
 areas of every rule that matched the document, labelled with the rule's id. The rule that
 gave the folder or name is drawn stronger. The lines that matched inside each area are
 highlighted; a picture area shows where the picture fits best, with its score ("acme:
-picture 0.93"). The address area that was used (the archive's or the rule's own) is drawn
-too, with the line where the person was found: "For: Tiina, found here".
+picture 0.93"). The address dam found (or the area you drew for the document or the rule)
+is drawn too, with the line where the person was found: "For: Tiina, found here". A
+document without an address, such as most receipts, has no address box.
 
 In Settings → Filing rules, **Test a document** draws the areas of all rules on page 1.
 The areas of rules that did not match are dashed and say why ("no word found in area 2").
@@ -862,11 +865,15 @@ Drag them there in the same way; the test below follows.
 
 List the people in your household under **People** in Settings → Filing rules: a name
 (what `{person}` becomes in a folder or name) and the ways it is written on letters
-("Michiel Visser", "M. Visser"). dam looks for them in the address area of page 1 only,
-never in the rest of the text, and allows one misread letter in a name of eight or more
-letters. Use `{person}` in a rule's folder or name to file per person, such as
+("Michiel Visser", "M. Visser"). dam looks for them in the address on page 1 only, never
+in the rest of the text, and allows one misread letter in a name of eight or more letters.
+It finds the address by its text: lines one under the other that end in a Finnish or Dutch
+postcode and town, with one of your people in them, near the usual address area or else
+anywhere in the top half of the page. In such an address "M. Visser" and "Visser Michiel"
+are also read as "Michiel Visser", and so they are in an area you drew yourself. A name without a postcode under it counts only in the
+usual address area. A page with neither has no address, and no box is drawn on it. Use `{person}` in a rule's folder or name to file per person, such as
 `Insurance/Pohjola/{person}`. When nobody is found the rule gives no folder; a letter to
-two people asks **For whom?**. The address area starts at the usual place of the address
+two people asks **For whom?**. The usual address area starts at the usual place of the address
 for the first country in Settings, Reading documents (for Finland the business letter
 standard, for the Netherlands an estimate); change it there, under **Address area**, or
 with Draw a box. **Reset to default** there makes it follow the countries again. One

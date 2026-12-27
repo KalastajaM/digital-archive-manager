@@ -12,7 +12,6 @@ import {
   pngSrc,
   type PageBox,
   type Rule,
-  type RuleIn,
   useDraftZone,
   usePeople,
   useSavePeople,
@@ -23,22 +22,7 @@ import {
 import { visible, withoutNoise } from "../../text";
 import { RuleSheet, rewriteNote } from "../rules/RuleSheet";
 import { useToast } from "../Toasts";
-
-/** A stored rule as the save call takes it, with changes. */
-const ruleIn = (r: Rule, over: Partial<RuleIn>): RuleIn => ({
-  id: r.id,
-  when: {
-    text_contains: r.when.text_contains,
-    filename_matches: r.when.filename_matches,
-    folder_is: r.when.folder_is,
-    zones: r.when.zones,
-    person: r.when.person,
-  },
-  then: r.then,
-  person_zone: r.person_zone,
-  sender: r.sender,
-  ...over,
-});
+import { ruleIn } from "./ruleIn";
 
 /** A box drawn on page 1. ``lines``: the text found in it (null while it is being read);
  * ``picture``: the crop as a base64 PNG once the box is matched by its picture. */

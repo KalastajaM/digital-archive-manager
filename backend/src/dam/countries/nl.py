@@ -116,11 +116,16 @@ def find_rsin(text: str) -> list[str]:
 # People matching adds its own 3 % margin around it.
 ADDRESS_ZONE = (0.071, 0.135, 0.548, 0.320)
 
+# "2806 AV GOUDA", "NL-2806AV Gouda", "Dorpsstraat 1, 2806 AV Gouda". The letters are
+# capitals, so "2026 is het" is not one.
+POSTAL_LINE = re.compile(r"(?:^|,)\s*(?:NL[- ]?)?[1-9]\d{3}\s?[A-Z]{2}\s+[^\W\d_]{2,}")
+
 NETHERLANDS = CountryPack(
     code="nl",
     name="Netherlands",
     references=(ReferenceSpec("nl.kenmerk", find_kenmerk),),
     address_zone=ADDRESS_ZONE,
+    postal_line=POSTAL_LINE,
     languages=("nl",),
     adds=(
         "Payment reference (betalingskenmerk)",
