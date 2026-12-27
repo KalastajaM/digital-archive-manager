@@ -1,6 +1,7 @@
 import { Ellipsis } from "lucide-react";
 import { forwardRef, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useFolders } from "../api/client";
+import { folderMatcher } from "../paths";
 import { visible } from "../text";
 import { FolderBrowser, type RefusedRoot } from "./FolderBrowser";
 import { IconButton } from "./ui/IconButton";
@@ -58,10 +59,16 @@ export const FolderPicker = forwardRef<HTMLInputElement, Props>(function FolderP
   }, [browsing]);
 
   const matches = useMemo(() => {
-    const needle = value.trim().toLocaleLowerCase();
-    const all = folders.data ?? [];
-    const hits = needle ? all.filter((f) => f.toLocaleLowerCase().includes(needle)) : all;
-    return hits.slice(0, MAX_SHOWN);
+    const match = folderMatcher(value);
+    const asTyped: string[] = [];
+    const byWords: string[] = [];
+    for (const f of folders.data ?? []) {
+      const how = match(f);
+      if (how === "text") asTyped.push(f);
+      else if (how === "words") byWords.push(f);
+    }
+    // The text as typed comes first: Enter takes the first suggestion.
+    return [...asTyped, ...byWords].slice(0, MAX_SHOWN);
   }, [folders.data, value]);
   const shown = open && matches.length > 0;
 

@@ -346,7 +346,9 @@ and whose foot has **Skip**, **To Delete** and **File it**.
 More on the form:
 
 - **Folder**: the first suggestion is active as you type; Enter takes it, ↑/↓ move, Esc
-  closes. When no rule names a folder, dam suggests the folder where the most similar
+  closes. Several words find the folders whose path holds them all, in any order:
+  `receipts 2026` finds `Receipts/2026`. The filter in the **...** folder tree works the
+  same way. When no rule names a folder, dam suggests the folder where the most similar
   already-filed documents are ("similar files").
 - **Tags** are chips: Enter or a comma adds one, and tags already in use are suggested as
   you type. The **...** button beside the field lists every tag by group with its number

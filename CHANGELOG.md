@@ -50,6 +50,10 @@ All notable changes are listed here. The format follows
 
 ### Changed
 
+- **Folder fields find folders by several words.** `receipts 2026` now suggests every
+  folder whose path holds both words, in any order and at any level, such as
+  `Receipts/2026`. Folders that hold the text as typed come first. The filter in the
+  folder tree (the **…** button) works the same way.
 - Today's Starred section now looks like the tray lists: the same font, row height and
   box. Missing and To Delete hints sit under the name, and a long name keeps its
   Important mark in view.

@@ -1,6 +1,7 @@
 import { ChevronRight, FolderPlus } from "lucide-react";
 import { type KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ApiError, errorText, type Status, useCreateFolder, useFolders, useStatus } from "../api/client";
+import { folderMatcher } from "../paths";
 import { visible } from "../text";
 import { Sheet } from "./ui/Sheet";
 
@@ -151,8 +152,9 @@ export function FolderBrowser({ value, onChoose, onCancel, refuse = NO_REFUSE }:
     // With a filter: the matching paths and their ancestors, all open.
     const keep = needle ? new Set<string>() : null;
     if (keep) {
+      const match = folderMatcher(needle);
       for (const path of tree.all) {
-        if (!fold(path).includes(needle)) continue;
+        if (!match(path)) continue;
         for (let p: string | null = path; p !== null && !keep.has(p); p = parentOf(p)) keep.add(p);
       }
     }
@@ -196,7 +198,9 @@ export function FolderBrowser({ value, onChoose, onCancel, refuse = NO_REFUSE }:
   // A new filter selects its first match that can be chosen (not a parent shown for it).
   useEffect(() => {
     if (!needle) return;
-    const hit = shown.find((r) => fold(r.path).includes(needle) && !(specialOf(r.path, special, refuse)?.refused ?? false));
+    const match = folderMatcher(needle);
+    const hits = shown.filter((r) => match(r.path) && !(specialOf(r.path, special, refuse)?.refused ?? false));
+    const hit = hits.find((r) => match(r.path) === "text") ?? hits[0];
     if (hit) setActive(hit.path);
     // Deliberately keyed on the filter only: walking the results keeps the user's row.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- shown, special and refuse are this render's, for this filter
