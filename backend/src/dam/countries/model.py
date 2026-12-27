@@ -1,6 +1,7 @@
 """What a country pack holds. Packs are data: they are reached through ``dam.countries``,
 never imported one by one."""
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -41,6 +42,9 @@ class CountryPack:
     # where the addressee sits on page 1 (x0, y0, x1, y1 as fractions of the page); None:
     # the pack has no standard for it
     address_zone: tuple[float, float, float, float] | None = None
+    # finds the last line of a postal address (postcode and town) in one line of text, at
+    # its start or after a comma; None: the pack does not know its addresses
+    postal_line: re.Pattern[str] | None = None
     languages: tuple[str, ...] = ()  # the languages of its documents, most likely first
     # what the pack adds to reading documents, in plain words (Settings lists them)
     adds: tuple[str, ...] = ()

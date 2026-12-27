@@ -8,6 +8,13 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- **The address is found by its text.** dam looks for a name from your People list above a
+  Finnish or Dutch postcode and town, near the usual address area or elsewhere in the top
+  half of page 1, and draws the box around that text. "M. Visser" and "Visser Michiel" count
+  as "Michiel Visser" there. A document without an address, such as a receipt, has no box.
+- **Use it for all letters of rule …** gives an address area you moved on one document to
+  every letter of the rule behind it, with Undo. A rule's own address area now also says who
+  the letter is for when the rule's folder has no `{person}`.
 - **A data folder of your own for an archive.** **Add archive…** can keep the archive's
   settings, index and logs in a folder you choose. A folder that already holds dam data
   is used only after you confirm, with its documents folder shown; nothing is copied or

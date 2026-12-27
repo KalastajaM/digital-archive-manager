@@ -22,7 +22,18 @@ afterEach(() => {
   cleanup();
 });
 
-function setup(state: "general" | "document" | "none" = "general") {
+const ADDRESS = { rule_id: "", index: 0, box: [0.06, 0.1, 0.52, 0.3], kind: "address", lines: [], matched: true, wins: false };
+const RULE = {
+  id: "card",
+  file: "learned.yaml",
+  learned: true,
+  when: { text_contains: ["card"], filename_matches: null, folder_is: null, zones: [], person: null },
+  then: { folder: "Cards", name: null, tags: [], tray: null, payee: null, collections: [] },
+  person_zone: null,
+  sender: null,
+};
+
+function setup(state: "general" | "document" | "none" = "general", { found = true, rule = false, byRule = false } = {}) {
   // what the server holds: the save changes what the next read gives
   let held = { state, box: state === "document" ? [0.1, 0.1, 0.5, 0.2] : null };
   const calls = mockFetch({
@@ -30,7 +41,8 @@ function setup(state: "general" | "document" | "none" = "general") {
     "POST /api/files/d1/page1/lines": { body: FOUND },
     "GET /api/settings/people": { body: PEOPLE },
     "PUT /api/settings/people": { body: PEOPLE },
-    "GET /api/rules": { body: { rules: [], errors: [], state: { offer: true, declined: 0 } } },
+    "GET /api/rules": { body: { rules: rule ? [RULE] : [], errors: [], state: { offer: true, declined: 0 } } },
+    "PUT /api/rules/card": { body: { rules: [RULE], errors: [], state: { offer: true, declined: 0 } } },
     "GET /api/status": { body: { special_folders: { inbox: "##. Organize" } } },
     [`GET ${AREA}`]: () => ({ body: held }),
     [`PUT ${AREA}`]: (call: { body: { box: number[] | null } }) => {
@@ -45,7 +57,13 @@ function setup(state: "general" | "document" | "none" = "general") {
   } as never);
   renderWithProviders(
     <MemoryRouter>
-      <FilePreview file={pdf} bar={<span>a.pdf</span>} boxTool={{ suggestion: { name_source: "scan", folder_source: null } }} />
+      <FilePreview
+        file={pdf}
+        bar={<span>a.pdf</span>}
+        boxTool={{
+          suggestion: { name_source: "scan", folder_source: rule ? "rule:card" : null, areas: (found ? [{ ...ADDRESS, rule_id: byRule ? "card" : "" }] : []) as never },
+        }}
+      />
     </MemoryRouter>,
   );
   return { user: userEvent.setup(), calls };
@@ -64,7 +82,7 @@ describe("the address area of one document", () => {
     const { user, calls } = setup();
     await user.click(screen.getByRole("button", { name: "Draw a box" }));
     const group = await screen.findByRole("group", { name: "Address area of this document" });
-    expect(within(group).getByText("This document uses the usual address area.")).toBeInTheDocument();
+    expect(within(group).getByText("The box shows where dam found the address.")).toBeInTheDocument();
     await user.click(within(group).getByRole("button", { name: "No address area on this document" }));
     await waitFor(() => expect(calls.some((c) => c.method === "PUT" && c.url === AREA)).toBe(true));
     expect(calls.find((c) => c.method === "PUT" && c.url === AREA)?.body).toEqual({ box: null });
@@ -75,23 +93,51 @@ describe("the address area of one document", () => {
     const { user, calls } = setup("none");
     await user.click(screen.getByRole("button", { name: "Draw a box" }));
     const group = await screen.findByRole("group", { name: "Address area of this document" });
-    await user.click(within(group).getByRole("button", { name: "Use the usual address area" }));
+    await user.click(within(group).getByRole("button", { name: "Let dam find the address" }));
     await waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.url === AREA)).toBe(true));
-    expect(await within(group).findByText("This document uses the usual address area.")).toBeInTheDocument();
+    expect(await within(group).findByText("The box shows where dam found the address.")).toBeInTheDocument();
   });
 
   it("a document without one says so without Draw a box, and can get the usual one back", async () => {
     setup("none");
     const group = await screen.findByRole("group", { name: "Address area of this document" });
-    expect(within(group).getByRole("button", { name: "Use the usual address area" })).toBeInTheDocument();
+    expect(within(group).getByRole("button", { name: "Let dam find the address" })).toBeInTheDocument();
   });
 
-  it("a document with the usual one keeps quiet until the areas are shown or Draw a box is on", async () => {
-    const { user } = setup();
+  it("a document without an address keeps quiet until Draw a box is on, then says so", async () => {
+    const { user } = setup("general", { found: false });
     await screen.findByRole("button", { name: "Draw a box" });
     expect(screen.queryByRole("group", { name: "Address area of this document" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Draw a box" }));
-    expect(await screen.findByRole("group", { name: "Address area of this document" })).toBeInTheDocument();
+    const group = await screen.findByRole("group", { name: "Address area of this document" });
+    expect(within(group).getByText(/No address with a name from your People list/)).toBeInTheDocument();
+    expect(within(group).queryByRole("button")).toBeNull();
+  });
+
+  it("gives the document's own area to all letters of the rule, with Undo", async () => {
+    const { user, calls } = setup("document", { rule: true });
+    await user.click(await screen.findByRole("button", { name: "Use it for all letters of rule card" }));
+    expect(await screen.findByText("Address area saved for all letters of rule card.")).toBeInTheDocument();
+    const saves = () => calls.filter((c) => c.method === "PUT" && c.url.startsWith("/api/rules/card"));
+    expect(saves()[0].body).toMatchObject({ id: "card", person_zone: [0.1, 0.1, 0.5, 0.2] });
+    // the document follows the rule again
+    expect(calls.some((c) => c.method === "DELETE" && c.url === AREA)).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(saves()).toHaveLength(2));
+    expect(saves()[1].body).toMatchObject({ person_zone: null });
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === "PUT" && c.url === AREA)?.body).toEqual({ box: [0.1, 0.1, 0.5, 0.2] }),
+    );
+  });
+
+  it("says when the area is a rule's", async () => {
+    setup("general", { rule: true, byRule: true });
+    expect(await screen.findByText("This document uses the address area of rule card.")).toBeInTheDocument();
+  });
+
+  it("without a rule it says how to use the area on similar documents", async () => {
+    setup("document");
+    expect(await screen.findByText(/make a rule for them first/)).toBeInTheDocument();
   });
 
   it("makes a drawn box this document's own area", async () => {

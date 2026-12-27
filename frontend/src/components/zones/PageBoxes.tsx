@@ -245,7 +245,13 @@ function useBoxTool(driveId: string, tool: BoxTool, pageOne: boolean, splitNote:
           onClose={() => setChanged(null)}
         />
       )}
-      <DocumentAddressArea driveId={driveId} open={on || showAreas} />
+      <DocumentAddressArea
+        driveId={driveId}
+        open={on || showAreas}
+        shown={areas.find((a) => a.kind === "address") ?? null}
+        read={page.data?.read === true}
+        rule={rule}
+      />
       {on && (
     <>
       {!splitNote && note}

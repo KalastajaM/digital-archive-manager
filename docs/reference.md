@@ -1381,6 +1381,16 @@ checking on real bills.
 - Example rules: `defaults/countries/nl/rules.yaml`, added commented out to a layout's
   rules file when the Netherlands is on.
 
+**Finding the address.** `dam.rules.people.find_address` looks for lines that end in a
+postcode and town (`CountryPack.postal_line`, of every pack, also those that are off), takes
+the lines above that start at the same place (at most 7) and keeps the block when it names
+someone from `people`. In order: a block that touches `address_zone` (grown by 3 %), a name
+in `address_zone` without a postcode, a block elsewhere that starts in the top half of the
+page. In a block a name also matches by its initials or with the surname first. The box in
+`areas` is the found text; no address, no `address` area. A `person_zone` or a document's own
+area is used as drawn instead, and a rule's `person_zone` also says who the letter is for
+when its folder and name have no `{person}`.
+
 **The address area of one document.** Table `file_address_zones(drive_id, x0, y0, x1, y1,
 set_at)` (migration 0047): a box, or all four sides null for none. It is used for that
 document instead of the archive's `address_zone` and a rule's `person_zone`; with none,
