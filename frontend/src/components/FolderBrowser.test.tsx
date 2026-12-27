@@ -137,6 +137,22 @@ describe("the folder browser", () => {
     expect(names(tree)).toEqual(["20. Odd⟨U+202E⟩name", "##. Important", "Houses", "##. Ongoing", "Project", "##. To Delete"]);
   });
 
+  it("a filter with several words finds the folders that hold them all, at any level", async () => {
+    const { user } = setup("", [...FOLDERS, "13. Taxes/2025/Receipts", "14. Receipts", "14. Receipts/2025", "14. Receipts/2026"]);
+    const { sheet, tree } = await openBrowser(user);
+    await user.type(within(sheet).getByRole("searchbox"), "receipts 2025");
+    expect(names(tree)).toEqual(["13. Taxes", "2025", "Receipts", "14. Receipts", "2025"]);
+  });
+
+  it("the field suggests folders holding every word, the text as typed first", async () => {
+    const { user, spies } = setup("", ["14. Receipts", "14. Receipts/2025", "14. Receipts/2026", "20. Home/Receipts 2026"]);
+    await user.type(field(), "receipts 2026");
+    const list = await screen.findByRole("listbox", { name: "Folder suggestions" });
+    expect(within(list).getAllByRole("option").map((o) => o.textContent)).toEqual(["20. Home/Receipts 2026", "14. Receipts/2026"]);
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(spies.change).toHaveBeenLastCalledWith("14. Receipts/2026");
+  });
+
   it("a filter matching nothing says so", async () => {
     const { user } = setup();
     const { sheet } = await openBrowser(user);
